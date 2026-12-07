@@ -58,7 +58,49 @@ python run.py
 
 浏览器会自动打开本地页面。点击“只运行规则评测”即可，不会发送任何数据到外部 API。
 
-### 3. 可选：启用 DeepSeek 双评测
+### 3. 命令行离线演示（无需 API Key、不联网）
+
+```bash
+python -m app.offline_demo          # 或 make demo；加 --json 输出 JSON
+```
+
+用仓库自带的规则引擎（`RubricEngine`）给 `examples/evaluation_cases.jsonl` 中 3 条质数判断样例打分，并与样例里的人工标注 `expected_level` 对照。**这里的全部分数都是规则评分，不会调用 DeepSeek。** 实际输出：
+
+```text
+EvalPilot 离线演示
+模式：规则评分（RubricEngine），未调用 DeepSeek，无需 API Key
+样例文件：evaluation_cases.jsonl
+
+[prime_001] 规则分 10/10  等级 pass
+  人工标注：pass（一致）
+  错误类型：无
+  - 覆盖关键点：大于 1
+  - 覆盖关键点：sqrt
+  - 覆盖关键点：false
+  - 覆盖关键点：true
+
+[prime_002] 规则分 0/10  等级 fail
+  人工标注：fail（一致）
+  错误类型：incomplete_answer, logic_error, missing_edge_case
+  - 缺失关键点：大于 1, sqrt, false, true，扣 4 分。
+  - 命中错误模式：1 也是质数, 奇数就是质数，扣 6 分。
+  - 未明显体现边界条件意识，扣 1 分。
+
+[prime_003] 规则分 10/10  等级 pass
+  人工标注：partial（不一致，需人工复核）
+  错误类型：无
+  - 覆盖关键点：小于 2
+  - 覆盖关键点：质数
+
+汇总：3 条，平均规则分 6.67，规则通过率 0.67
+与人工标注一致：2/3
+不一致样例：prime_003
+说明：以上均为关键词与错误模式规则的打分，不代表 DeepSeek 或其他大模型的判断。
+```
+
+`prime_003` 的不一致是规则引擎的已知局限：回答只做了 2 到 n-1 的遍历、没有 sqrt 优化，但命中了全部必需关键词，规则就给了满分。这正是项目保留人工复核与 DeepSeek 语义复核的原因。也可以传入自己的 JSONL：`python -m app.offline_demo path/to/cases.jsonl`。
+
+### 4. 可选：启用 DeepSeek 双评测
 
 ```bash
 export DEEPSEEK_API_KEY="你的 DeepSeek API Key"
@@ -96,6 +138,7 @@ ai_review    → DeepSeek 分数、语义证据、复核结论和建议
 ```text
 app/
 ├── main.py                         # FastAPI 路由与页面入口
+├── offline_demo.py                 # 命令行离线演示（仅规则评分）
 ├── schemas.py                      # 请求/响应结构校验
 └── services/
     ├── rubric_engine.py            # 透明规则评分
@@ -113,7 +156,7 @@ examples/                           # Rubric 与评测样例
 python -m pytest -q tests
 ```
 
-当前测试覆盖规则评分、明显逻辑错误、DeepSeek JSON 清理和结构化结果校验。测试不调用真实 API，因此不会消耗额度。
+当前测试覆盖规则评分、明显逻辑错误、离线演示（确认不读取 Key、不请求 DeepSeek）、DeepSeek JSON 清理和结构化结果校验。测试不调用真实 API，因此不会消耗额度。
 
 ## 设计选择
 
