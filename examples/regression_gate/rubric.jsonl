@@ -1,0 +1,2 @@
+{"case_id":"distance_001","category":"单位换算","severity":"critical","expected_answers":["2000 米","2000米","2000 m","2000m"]}
+{"case_id":"calendar_001","category":"日历常识","severity":"normal","expected_answers":["366 天","366天"]}
