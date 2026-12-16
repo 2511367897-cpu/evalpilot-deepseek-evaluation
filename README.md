@@ -100,7 +100,18 @@ EvalPilot 离线演示
 
 `prime_003` 的不一致是规则引擎的已知局限：回答只做了 2 到 n-1 的遍历、没有 sqrt 优化，但命中了全部必需关键词，规则就给了满分。这正是项目保留人工复核与 DeepSeek 语义复核的原因。也可以传入自己的 JSONL：`python -m app.offline_demo path/to/cases.jsonl`。
 
-### 4. 可选：启用 DeepSeek 双评测
+### 4. 离线比较两个版本：关键题回归门禁
+
+```bash
+python -m app.regression_gate examples/regression_gate/rubric.jsonl \
+  examples/regression_gate/baseline.jsonl examples/regression_gate/candidate.jsonl
+```
+
+示例为合成数据，不调用模型。用同一份 JSONL 规则表（`case_id`、`category`、`severity`、`expected_answers`）按唯一 ID 对照两份仅含 ID 和 `answer` 的输出快照。规则会做 Unicode NFKC、大小写和空白规范化，再匹配完整答案；它不做语义判分，也不会用数字子串判断。JSON 报告列出两版答案、判分证据和分类汇总。
+
+示例中，两版通过率都是 50%，但关键题「2 公里是多少米」从 2000 米退步为 200 米，所以仍返回 **1**。无新增关键退步返回 **0**（不等于所有题都通过）；缺少、重复或多出 ID 等无效输入返回 **2**。
+
+### 5. 可选：启用 DeepSeek 双评测
 
 ```bash
 export DEEPSEEK_API_KEY="你的 DeepSeek API Key"
